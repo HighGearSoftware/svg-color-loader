@@ -88,3 +88,16 @@ At this time, here are all of the properties supported through the query string:
 | ---- | -------- | ------------------------------------------------------------ |
 | Fill | ✔        | `r|g|b` - Where each of the colors is an integer in the range `[0, 255]` |
 
+
+
+## Development
+
+Requires Node.js 20 or newer.
+
+```sh
+npm ci          # install dependencies
+npm test        # run the unit tests (Node's built-in test runner)
+```
+
+CI (`.github/workflows/ci.yml`) runs the tests on Node 20, 22 and 24 on Linux and Windows.
+
