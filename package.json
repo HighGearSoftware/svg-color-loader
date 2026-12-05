@@ -3,6 +3,12 @@
   "version": "2.0.0",
   "description": "Recolors svg icons as part of webpack build",
   "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "chroma-js": "^3.1.2",
     "svgo": "^2.8.2"

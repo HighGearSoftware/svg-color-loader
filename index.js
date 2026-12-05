@@ -1,4 +1,4 @@
-var { optimize, extendDefaultPlugins } = require("svgo");
+var { optimize } = require("svgo");
 var chroma = require("chroma-js");
 var { parseQueryString } = require('./util')
 
@@ -14,9 +14,10 @@ module.exports = async function(content) {
 		return 
 	}
 	
-	var fillColor = chroma(params.fill.split("|"));
-	
 	try {
+		// Inside the try: an invalid color throws, and the callback must still be called
+		var fillColor = chroma(params.fill.split("|"));
+
 		var result = optimize(content.toString(), {
 			plugins: [
 				{ 
@@ -78,6 +79,11 @@ module.exports = async function(content) {
 			]
 		})
 	
+		// svgo 2.x reports parse errors on the result instead of throwing
+		if (result.error) {
+			throw result.modernError || new Error(result.error)
+		}
+
 		callback(null, result.data)
 	} catch (e) {
 		callback(e)
