@@ -114,6 +114,16 @@ describe("errors", () => {
 		assert.ok(error instanceof Error);
 	});
 
+	for (const fill of ["1|2", "1|2|3|4", "|0|0", "1| |3", "a|b|c", "255|0|x"]) {
+		test(`rejects malformed fill "${fill}" with a descriptive error`, async () => {
+			const { error, output } = await runLoader(svg(""), "?fill=" + fill, { resourcePath: "/icons/bad.svg" });
+			assert.ok(error instanceof Error);
+			assert.match(error.message, /Invalid fill parameter/);
+			assert.match(error.message, /\/icons\/bad\.svg/);
+			assert.equal(output, undefined);
+		});
+	}
+
 	test("reports malformed SVG through the callback", async () => {
 		const { error, output } = await runLoader("<svg><path", "?fill=0|0|0");
 		assert.ok(error instanceof Error);
@@ -144,6 +154,16 @@ describe("recoloring", () => {
 
 	test("ignores other query parameters", async () => {
 		const out = await recolor(svg('<path d="M0 0h1v1H0z"/>'), "?v=2&fill=255|0|0&inline");
+		assert.deepEqual(fillsOf(out, "path"), ["#ff0000"]);
+	});
+
+	test("clamps out-of-range channels", async () => {
+		const out = await recolor(svg('<path d="M0 0h1v1H0z"/>'), "?fill=300|-5|0");
+		assert.deepEqual(fillsOf(out, "path"), ["#ff0000"]);
+	});
+
+	test("accepts channels with surrounding whitespace", async () => {
+		const out = await recolor(svg('<path d="M0 0h1v1H0z"/>'), "?fill=%20255|0|0%20");
 		assert.deepEqual(fillsOf(out, "path"), ["#ff0000"]);
 	});
 
@@ -279,6 +299,22 @@ describe("optimization", () => {
 		assert.doesNotMatch(out, /<!--/);
 		assert.doesNotMatch(out, /<\?xml/);
 		assert.doesNotMatch(out, /metadata/);
+	});
+
+	test("strips <title> and <desc>", async () => {
+		const out = await recolor(
+			svg('<title>Icon</title><desc>A description</desc><path d="M0 0h1v1H0z"/>'),
+			"?fill=0|0|0"
+		);
+		assert.doesNotMatch(out, /<title/);
+		assert.doesNotMatch(out, /<desc/);
+	});
+
+	test("removes a viewBox that matches width and height", async () => {
+		const out = await recolor(svg('<path d="M0 0h1v1H0z"/>', 'width="24" height="24" viewBox="0 0 24 24"'), "?fill=0|0|0");
+		assert.doesNotMatch(out, /viewBox/);
+		assert.match(out, /\swidth="24"/);
+		assert.match(out, /\sheight="24"/);
 	});
 
 	test("produces a single svg root", async () => {
